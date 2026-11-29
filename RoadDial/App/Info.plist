@@ -9,7 +9,7 @@
     <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.5</string>
-    <key>CFBundleVersion</key><string>6</string>
+    <key>CFBundleVersion</key><string>7</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>NSLocationWhenInUseUsageDescription</key><string>Show your speed and position and plan routes while RoadDial is open.</string>
     <key>NSBluetoothAlwaysUsageDescription</key><string>Read the selected vehicle through its local Bluetooth connection using your approved Vehicle Monitor key.</string>

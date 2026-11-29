@@ -142,7 +142,7 @@ struct OrbitReadings {
     private var odo = Measurement<Double>()
     private var position = Measurement<VehiclePin>()
     private var fixTime: Double?
-    private var target = Measurement<RoadPoint>()
+    private var target = ActiveDestinationPin()
     private var navigationKnown = Measurement<Bool>()
     private var media = MediaReadings()
 
@@ -155,7 +155,7 @@ struct OrbitReadings {
         case "drive":
             let km = e.odometerMiles100.flatMap { $0 >= 0 ? Double($0) * 0.01609344 : nil }
             odo.update(km, time: e.time, now: now)
-            target.update(VehicleTrip(e) == nil ? nil : e.target?.mapPoint, time: e.time, now: now)
+            target.accept(e, at: now)
             navigationKnown.update(VehicleTrip(e) != nil || e.destination == "", time: e.time, now: now)
         case "location":
             // Envelope ordering and fix age are independent. A delayed packet
@@ -179,7 +179,7 @@ struct OrbitReadings {
         let fixFresh = fixTime.map { (0...8).contains(now.timeIntervalSince1970 - $0) } ?? false
         return OrbitValues(body: body, odometerKm: odo.fresh(at: now, for: 5), music: media.music(at: now),
                            pin: trip == nil || !fixFresh ? nil : position.fresh(at: now, for: 8),
-                           destinationPin: trip == nil ? nil : target.fresh(at: now, for: 3),
+                           destinationPin: target.point(for: trip),
                            navigationKnown: navigationKnown.fresh(at: now, for: 3) == true)
     }
 }
@@ -190,4 +190,62 @@ enum OrbitBackdrop: Equatable {
         if ready && hasPin { return .mapKit }
         return demo && hasPin ? .demoDrawing : .unavailable
     }
+}
+
+/// A trusted destination is valid for the confirmed itinerary, not just the
+/// single response that carried the coordinates. Do not inherit the car's datum.
+struct ActiveDestinationPin {
+    private var stamp: Double?
+    private var name: String?
+    private var pin: RoadPoint?
+
+    mutating func accept(_ e: MonitorEvent, at now: Date) {
+        guard let time = e.time, time.isFinite, time > 0, time <= now.timeIntervalSince1970,
+              stamp.map({ time >= $0 }) ?? true else { return }
+        let next = VehicleTrip(e)?.destination
+        // An explicitly empty or invalid name ends the old itinerary. A packet
+        // which merely omitted all route fields is not a cancel notification.
+        if e.destination != nil && next == nil {
+            name = nil; pin = nil; stamp = time
+            return
+        }
+        guard let next else { return }
+        if stamp == time {
+            if name != next || ((e.target.flatMap { $0.mapPoint }).map { $0 != pin } == true) {
+                name = nil; pin = nil
+            }
+            return
+        }
+        if name != next || stamp.map({ time - $0 > 10 }) == true { pin = nil }
+        name = next
+        if let point = e.target?.mapPoint { pin = point }
+        stamp = time
+    }
+
+    func point(for trip: VehicleTrip?) -> RoadPoint? {
+        guard let destination = trip?.destination, destination == name else { return nil }
+        return pin
+    }
+}
+
+/// A render finishes only if its generation is still pending. Canceling or
+/// failing an in-flight render does not invalidate the last completed frame.
+struct OrbitMapFrames<Request, Frame> {
+    private(set) var front: Frame?
+    private(set) var pending: (id: UUID, request: Request)?
+
+    mutating func begin(_ request: Request) -> UUID {
+        let id = UUID()
+        pending = (id, request)
+        return id
+    }
+
+    @discardableResult mutating func complete(_ id: UUID, frame: Frame?) -> Bool {
+        guard pending?.id == id else { return false }
+        pending = nil
+        if let frame { front = frame }
+        return true
+    }
+
+    mutating func reset() { self = Self() }
 }

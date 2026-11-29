@@ -200,3 +200,90 @@ struct VehicleReadings {
                                 trip: trip.fresh(at: now, for: 3))
     }
 }
+
+/// In-memory presentation continuity for a short transport interruption. Never
+/// used for verification, parking checks, telemetry storage, or another car.
+struct VehicleReconnectHold {
+    static let duration: TimeInterval = 10
+    private var snapshot: (time: Date, signals: DashboardSignals, speed: SpeedReading)?
+    private var replaced = Set<String>()
+
+    func active(at now: Date) -> Bool {
+        snapshot.map { (0..<Self.duration).contains(now.timeIntervalSince($0.time)) } ?? false
+    }
+
+    mutating func capture(_ readings: VehicleReadings, at now: Date) {
+        guard !active(at: now) else { return }
+        snapshot = (now, readings.signals(at: now), readings.speedReading(at: now))
+        replaced = []
+    }
+
+    mutating func received(_ event: MonitorEvent, at now: Date) {
+        guard active(at: now), let snapshot, let time = event.time,
+              time >= snapshot.time.timeIntervalSince1970, time <= now.timeIntervalSince1970 else { return }
+        switch event.kind {
+        case "drive":
+            if event.mph.map({ (0...300).contains($0) }) == true { replaced.insert("speed") }
+            if let gear = event.gear, Gear(rawValue: gear) != nil { replaced.insert("gear") }
+            if event.kw.map({ (-2000...2000).contains($0) }) == true { replaced.insert("power") }
+            if event.odometerMiles100.map({ $0 >= 0 }) == true { replaced.insert("odometer") }
+            if event.destination?.trimmingCharacters(in: .whitespacesAndNewlines) == "" || VehicleTrip(event) != nil {
+                replaced.insert("trip")
+            }
+        case "charge":
+            if event.percent.map({ (0...100).contains($0) }) == true { replaced.insert("battery") }
+        case "closures":
+            if event.locked != nil { replaced.insert("lock") }
+            for key in event.panels?.keys.sorted() ?? [] { replaced.insert("panel:" + key) }
+        case "climate":
+            if event.heater != nil { replaced.insert("heater") }
+        case "media":
+            if event.title != nil || event.artist != nil || event.sourceID != nil { replaced.insert("media") }
+        case "location":
+            if event.position?.mapPoint != nil { replaced.insert("position") }
+        default: break
+        }
+    }
+
+    func presentation(_ readings: VehicleReadings, at now: Date)
+        -> (signals: DashboardSignals, speed: SpeedReading, holding: Bool, heldMotion: Bool, heldTripTime: Date?) {
+        var live = readings.signals(at: now)
+        let speed = readings.speedReading(at: now)
+        guard active(at: now), let snapshot else { return (live, speed, false, false, nil) }
+        let old = snapshot.signals
+        let holdSpeed = !replaced.contains("speed") && {
+            if case .live = snapshot.speed { return true }
+            return false
+        }()
+        let holdGear = !replaced.contains("gear") && live.gear == nil && old.gear != nil
+        if holdGear { live.gear = old.gear }
+        if !replaced.contains("power"), live.power == nil { live.power = old.power }
+        if !replaced.contains("battery"), live.battery == nil { live.battery = old.battery }
+        if !replaced.contains("odometer"), live.orbit.odometerKm == nil { live.orbit.odometerKm = old.orbit.odometerKm }
+        if !replaced.contains("lock"), live.orbit.body.locked == nil { live.orbit.body.locked = old.orbit.body.locked }
+        for (key, value) in old.orbit.body.panels where !replaced.contains("panel:" + key) && live.orbit.body.panels[key] == nil {
+            live.orbit.body.panels[key] = value
+        }
+        if !replaced.contains("heater"), live.orbit.body.heater == nil { live.orbit.body.heater = old.orbit.body.heater }
+        if !replaced.contains("media"), live.orbit.music.track.title == nil, live.orbit.music.track.artist == nil {
+            live.orbit.music = old.orbit.music
+        }
+        let holdTrip = !replaced.contains("trip") && live.trip == nil && old.trip != nil
+        if holdTrip {
+            live.trip = old.trip
+            live.orbit.destinationPin = old.orbit.destinationPin
+            if !replaced.contains("position"), live.orbit.pin == nil { live.orbit.pin = old.orbit.pin }
+            live.orbit.navigationKnown = old.orbit.navigationKnown
+        } else if let name = live.trip?.destination, name == old.trip?.destination, live.trip != nil {
+            if !replaced.contains("position"), live.orbit.pin == nil { live.orbit.pin = old.orbit.pin }
+            // Don't merge a destination pin across connection epochs; the new
+            // trip may have the same display name but a different destination.
+        }
+        let shownSpeed: SpeedReading
+        if case .live = speed { shownSpeed = speed }
+        else { shownSpeed = holdSpeed ? snapshot.speed : speed }
+        return (live, shownSpeed, true, (shownSpeed != speed && holdSpeed) || holdGear, holdTrip ? snapshot.time : nil)
+    }
+
+    mutating func reset() { self = Self() }
+}

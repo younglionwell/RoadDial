@@ -210,3 +210,83 @@ final class ConnectionPresentationTests: XCTestCase {
         XCTAssertNil(ConnectionIssue(status: "Manually disconnected."))
     }
 }
+
+#if !ROADDIAL_PORTABLE
+final class DashboardContinuityTests: XCTestCase {
+    let start = Date(timeIntervalSince1970: 1000)
+
+    func testMapKeepsFrontOnFailureAndRejectsExpiredRender() {
+        var state = OrbitMapFrames<Int, String>()
+        let first = state.begin(1)
+        XCTAssertTrue(state.complete(first, frame: "base and pins 1"))
+        let slow = state.begin(2)
+        XCTAssertEqual(state.front, "base and pins 1")
+        XCTAssertTrue(state.complete(slow, frame: nil))
+        XCTAssertEqual(state.front, "base and pins 1")
+        let replacement = state.begin(3)
+        XCTAssertFalse(state.complete(slow, frame: "late old view"))
+        XCTAssertEqual(state.front, "base and pins 1")
+        XCTAssertTrue(state.complete(replacement, frame: "base and pins 3"))
+        XCTAssertEqual(state.front, "base and pins 3")
+        state.reset()
+        XCTAssertNil(state.front)
+    }
+
+    func testDestinationRemainsInSameTripAndClearsOnChangeOrCancel() {
+        let point = ReportedPoint(latitude: 30, longitude: 104, datum: "WGS")
+        let unverified = ReportedPoint(latitude: 31, longitude: 105, datum: "unknown")
+        var r = VehicleReadings()
+        func send(_ elapsed: Double, _ name: String, _ target: ReportedPoint? = nil) {
+            let date = start.addingTimeInterval(elapsed)
+            r.accept(MonitorEvent(kind: "drive", time: date.timeIntervalSince1970, destination: name, target: target), at: date)
+        }
+        send(0, "Station A", point)
+        send(4, "Station A")
+        XCTAssertEqual(r.signals(at: start.addingTimeInterval(4)).orbit.destinationPin, point.mapPoint)
+        send(5, "Station A", unverified)
+        XCTAssertEqual(r.signals(at: start.addingTimeInterval(5)).orbit.destinationPin, point.mapPoint)
+        send(6, "Station B", unverified)
+        XCTAssertNil(r.signals(at: start.addingTimeInterval(6)).orbit.destinationPin)
+        send(7, "Station B", point)
+        send(8, "")
+        XCTAssertNil(r.signals(at: start.addingTimeInterval(8)).trip)
+        send(7, "Station B", point) // late response from canceled trip
+        XCTAssertNil(r.signals(at: start.addingTimeInterval(8)).orbit.destinationPin)
+    }
+
+    func testShortReconnectReplacesFieldsAndDoesNotExtendDeadline() {
+        var old = VehicleReadings()
+        old.accept(MonitorEvent(kind: "drive", time: 999, mph: 20, gear: "D", kw: 8, destination: "First"), at: start)
+        old.accept(MonitorEvent(kind: "charge", time: 999, percent: 76), at: start)
+        old.accept(MonitorEvent(kind: "closures", time: 999, panels: ["rear": true], locked: true), at: start)
+        var hold = VehicleReconnectHold()
+        hold.capture(old, at: start)
+        var current = VehicleReadings()
+        let restoredAt = start.addingTimeInterval(3)
+        let charge = MonitorEvent(kind: "charge", time: 1003, percent: 77)
+        current.accept(charge, at: restoredAt)
+        hold.received(charge, at: restoredAt)
+        let untilSpeed = hold.presentation(current, at: restoredAt)
+        XCTAssertEqual(untilSpeed.speed, .live(20 * 0.44704))
+        XCTAssertTrue(untilSpeed.heldMotion)
+        XCTAssertEqual(untilSpeed.signals.gear, .D)
+        XCTAssertEqual(untilSpeed.signals.battery, 77)
+        XCTAssertEqual(untilSpeed.signals.orbit.body.panels["rear"], true)
+        XCTAssertEqual(untilSpeed.heldTripTime, start)
+        let drive = MonitorEvent(kind: "drive", time: 1003, mph: 0, gear: "P", kw: 0, destination: "")
+        current.accept(drive, at: restoredAt)
+        hold.received(drive, at: restoredAt)
+        let recovered = hold.presentation(current, at: restoredAt)
+        XCTAssertEqual(recovered.speed, .live(0))
+        XCTAssertEqual(recovered.signals.gear, .P)
+        XCTAssertNil(recovered.signals.trip)
+        XCTAssertFalse(recovered.heldMotion)
+        hold.capture(current, at: restoredAt)
+        XCTAssertTrue(hold.active(at: start.addingTimeInterval(9.99)))
+        XCTAssertFalse(hold.active(at: start.addingTimeInterval(10)))
+        XCTAssertNil(hold.presentation(current, at: start.addingTimeInterval(10)).signals.orbit.body.panels["rear"])
+        hold.reset()
+        XCTAssertFalse(hold.active(at: restoredAt))
+    }
+}
+#endif

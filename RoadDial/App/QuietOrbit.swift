@@ -32,11 +32,12 @@ struct QuietOrbit: View {
         GeometryReader { geometry in
             TimelineView(.periodic(from: .now, by: 0.25)) { timeline in
                 let demo = model.feed.source == .demo
+                let reading = model.feed.source == .monitor ? model.monitor.presentation(at: timeline.date) : nil
                 let pair = demo ? (demoNavigation ? OrbitFixture.navigating : OrbitFixture.parked) :
-                    (model.signals(at: timeline.date), model.reading(at: timeline.date))
+                    (reading?.signals ?? model.signals(at: timeline.date), reading?.speed ?? model.reading(at: timeline.date))
                 let signals = pair.0
                 let badge = RoadDialSourceBadge(source: model.feed.source, verified: model.monitor.verified,
-                                               speed: pair.1, busy: model.monitor.busy, retrying: model.monitor.retryPending,
+                                               speed: reading?.holding == true ? model.reading(at: timeline.date) : pair.1, busy: model.monitor.busy, retrying: model.monitor.retryPending,
                                                reconnectingSaved: model.monitor.hasSavedVehicle)
                 let setupAllowed = model.mayOpenSetup(at: timeline.date)
                 let navigating = signals.trip != nil
@@ -44,18 +45,19 @@ struct QuietOrbit: View {
                 let hasMusic = music.track.title != nil || music.track.artist != nil
                 let vehicle = OrbitVehicle(signals: signals, side: demo ? .left : driverSide, unit: unit)
                 let cluster = OrbitDial(reading: pair.1, gear: signals.gear, unit: unit)
-                let header = heading(badge: badge, setupAllowed: setupAllowed)
+                    .opacity(reading?.heldMotion == true ? 0.58 : 1)
+                let header = heading(badge: badge, setupAllowed: setupAllowed, hideSource: reading?.holding == true && badge != .connected)
                 let right = Group {
                     if let trip = signals.trip {
                         OrbitTripCard(trip: trip, values: signals.orbit, demo: demo, unit: unit,
-                                      now: demo ? OrbitFixture.now : timeline.date)
+                                      now: demo ? OrbitFixture.now : (reading?.heldTripTime ?? timeline.date)).id(trip.destination)
                     } else if badge == .gps {
                         OrbitFeedCard(title: "Phone speed only", detail: "Gear, vehicle status and trip data are not available from phone GPS.",
                                       symbol: "location", tint: .cyan)
-                    } else if badge == .reconnecting || badge == .searching {
+                    } else if reading?.holding != true && (badge == .reconnecting || badge == .searching) {
                         OrbitFeedCard(title: badge == .reconnecting ? "Reconnecting to vehicle" : "Looking for your vehicle",
                                       detail: "Live readings return after connection.", symbol: "antenna.radiowaves.left.and.right", tint: OrbitInk.amber)
-                    } else if badge == .disconnected {
+                    } else if reading?.holding != true && badge == .disconnected {
                         OrbitFeedCard(title: "Vehicle not connected", detail: "Open the connection guide while parked.",
                                       symbol: "antenna.radiowaves.left.and.right.slash", tint: OrbitInk.sub)
                     } else { OrbitMusicCard(music: signals.orbit.music) }
@@ -135,7 +137,7 @@ struct QuietOrbit: View {
         UIApplication.shared.isIdleTimerDisabled = phase == .active
     }
 
-    private func heading(badge: RoadDialSourceBadge, setupAllowed: Bool, welcome: Bool = false) -> some View {
+    private func heading(badge: RoadDialSourceBadge, setupAllowed: Bool, welcome: Bool = false, hideSource: Bool = false) -> some View {
         HStack(spacing: 8) {
             Text(verbatim: "RoadDial").font(.system(size: 20, weight: .bold)).tracking(-0.9)
             Spacer(minLength: 2)
@@ -144,7 +146,7 @@ struct QuietOrbit: View {
                     .buttonStyle(.plain).padding(.horizontal, 8).frame(minHeight: 44)
                     .accessibilityIdentifier("exit-demo").disabled(!setupAllowed)
             }
-            if !welcome {
+            if !welcome && !hideSource {
                 HStack(spacing: 5) {
                     Circle().fill(badge.color).frame(width: 5, height: 5).accessibilityHidden(true)
                     Text(badge.title).accessibilityIdentifier("source")

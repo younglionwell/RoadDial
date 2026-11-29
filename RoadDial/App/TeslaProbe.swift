@@ -1,6 +1,7 @@
 import CoreBluetooth
 import CryptoKit
 import Foundation
+import OSLog
 import Combine
 
 /// Foreground BLE session for the explicitly selected or previously verified vehicle. Only the scoped monitor bridge supplies outbound data.
@@ -73,6 +74,7 @@ final class TeslaProbe: NSObject, ObservableObject, CBCentralManagerDelegate, CB
         if normalized(value) != normalized(inputVIN) {
             cancelRetry()
             readings = VehicleReadings()
+            reconnectHold.reset()
             status = "Ready"
         }
         inputVIN = value
@@ -122,6 +124,7 @@ final class TeslaProbe: NSObject, ObservableObject, CBCentralManagerDelegate, CB
     func suspend() {
         foreground = false
         cancelRetry()
+        reconnectHold.reset()
         if busy { finish("Ready") }
     }
 
@@ -161,6 +164,26 @@ final class TeslaProbe: NSObject, ObservableObject, CBCentralManagerDelegate, CB
     private var deadline: DispatchWorkItem?
 
     private(set) var readings = VehicleReadings()
+    private var reconnectHold = VehicleReconnectHold()
+    private static let navigationLog = Logger(subsystem: "com.roaddial.dashboard", category: "Navigation")
+    private var lastDestinationStatus: String?
+    private func recordDestinationAvailability(_ event: MonitorEvent) {
+        guard event.kind == "drive", let stamp = event.time, stamp > 0, stamp <= Date().timeIntervalSince1970 else { return }
+        let reason: String
+        if VehicleTrip(event) == nil { reason = "no active destination" }
+        else if event.target == nil { reason = "destination coordinates absent" }
+        else if event.target?.datum != "WGS" { reason = "destination coordinate datum unverified" }
+        else if event.target?.mapPoint == nil { reason = "destination coordinates invalid" }
+        else { reason = "verified destination coordinates present" }
+        if lastDestinationStatus != reason {
+            lastDestinationStatus = reason
+            Self.navigationLog.info("\(reason, privacy: .public)")
+        }
+    }
+
+    func presentation(at now: Date) -> (signals: DashboardSignals, speed: SpeedReading, holding: Bool, heldMotion: Bool, heldTripTime: Date?) {
+        reconnectHold.presentation(readings, at: now)
+    }
     private(set) var verified = false
     private var session: Int64 = 0
     private var vin = ""
@@ -221,6 +244,12 @@ final class TeslaProbe: NSObject, ObservableObject, CBCentralManagerDelegate, CB
         let previousVIN = vin
         let previousKey = keyIdentifier
         let wasEnrollment = enrollment
+        if transient, foreground, !enrollment, !manuallyPaused,
+           let previousKey, previousKey == rememberedID {
+            if verified { reconnectHold.capture(readings, at: Date()) }
+        } else {
+            reconnectHold.reset()
+        }
         cancelRetry()
         keyIdentifier = nil
         if session != 0 { RDStop(session); session = 0 }
@@ -396,7 +425,9 @@ final class TeslaProbe: NSObject, ObservableObject, CBCentralManagerDelegate, CB
             }
         } else if verified {
             let now = Date()
+            recordDestinationAvailability(event)
             readings.accept(event, at: now)
+            reconnectHold.received(event, at: now)
             if event.kind == "tires", let id = keyIdentifier, !readings.lastPressures.isEmpty {
                 do { try MonitorStorage.savePressures(readings.lastPressures, for: id, at: now) }
                 catch { status = "Connected. Could not save tire history." }

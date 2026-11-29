@@ -49,45 +49,129 @@ private struct MapPlot: Equatable {
     var target: CGPoint?
 }
 
-private struct OrbitNativeMap: UIViewRepresentable {
+private struct MapFrame: Equatable {
     let viewport: OrbitViewport
-    let report: (OrbitViewport, MapPlot?) -> Void
+    let plot: MapPlot
+}
+
+/// Keep the rendered map in front while a separate MapKit view loads behind it.
+/// A pending view is never retargeted: its delegate callbacks can only commit
+/// the viewport it was created for. Rapid GPS changes coalesce into one request.
+private struct OrbitNativeMap: UIViewRepresentable {
+    let viewport: OrbitViewport?
+    let report: (MapFrame?) -> Void
+
     func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeUIView(context: Context) -> MKMapView {
-        let map = MKMapView()
-        let config = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
-        config.pointOfInterestFilter = .excludingAll
-        map.preferredConfiguration = config
-        map.overrideUserInterfaceStyle = .dark
-        map.showsCompass = false; map.showsScale = false; map.showsBuildings = false
-        map.isRotateEnabled = false; map.isPitchEnabled = false; map.isScrollEnabled = false; map.isZoomEnabled = false
-        map.delegate = context.coordinator
-        return map
+    func makeUIView(context: Context) -> UIView { UIView() }
+    func updateUIView(_ container: UIView, context: Context) {
+        context.coordinator.update(viewport, in: container, report: report)
     }
-    func updateUIView(_ map: MKMapView, context: Context) {
-        let delegate = context.coordinator
-        delegate.report = report
-        if delegate.view != viewport {
-            delegate.view = viewport
-            map.setVisibleMapRect(viewport.rect, animated: false)
-        }
-    }
-    static func dismantleUIView(_ map: MKMapView, coordinator: Coordinator) {
-        map.delegate = nil; coordinator.report = nil
-    }
+    static func dismantleUIView(_ container: UIView, coordinator: Coordinator) { coordinator.dispose() }
+
     final class Coordinator: NSObject, MKMapViewDelegate {
-        var view: OrbitViewport?
-        var report: ((OrbitViewport,MapPlot?) -> Void)?
-        func mapViewDidFinishRenderingMap(_ mapView: MKMapView, fullyRendered: Bool) {
-            guard fullyRendered, let view, mapView.bounds.width > 1 else { return }
-            // Let MapKit project the actual geographic pins into its final camera.
-            // Fitting, insets and regional map behavior may affect screen positions.
-            let plot = MapPlot(vehicle: view.vehicle.map { mapView.convert($0.point.coordinate, toPointTo: mapView) },
-                               target: view.destination.map { mapView.convert($0.coordinate, toPointTo: mapView) })
-            report?(view, plot)
+        private weak var container: UIView?
+        private var desired: OrbitViewport?
+        private var frames = OrbitMapFrames<OrbitViewport, MapFrame>()
+        private var frontView: MKMapView?
+        private var pendingView: MKMapView?
+        private var timeout: DispatchWorkItem?
+        private var work: DispatchWorkItem?
+        private var report: ((MapFrame?) -> Void)?
+
+        func update(_ new: OrbitViewport?, in container: UIView, report: @escaping (MapFrame?) -> Void) {
+            self.container = container
+            self.report = report
+            desired = new
+            // With no valid coordinates, keep the last completed frame while
+            // the trip still exists. Trip cancellation destroys this coordinator.
+            requestNext(after: 0)
         }
-        func mapViewDidFailLoadingMap(_ mapView: MKMapView, withError error: Error) {
-            if let view { report?(view, nil) }
+
+        private func requestNext(after delay: TimeInterval) {
+            guard work == nil, frames.pending == nil, let desired,
+                  frames.front?.viewport.needsRefresh(for: desired) ?? true else { return }
+            let scheduled = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                self.work = nil
+                self.start()
+            }
+            work = scheduled
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: scheduled)
+        }
+
+        private func start() {
+            guard let container, let desired, frames.pending == nil,
+                  frames.front?.viewport.needsRefresh(for: desired) ?? true else { return }
+            let map = MKMapView(frame: CGRect(origin: .zero, size: desired.size))
+            let config = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+            config.pointOfInterestFilter = .excludingAll
+            map.preferredConfiguration = config
+            map.overrideUserInterfaceStyle = .dark
+            map.showsCompass = false; map.showsScale = false; map.showsBuildings = false
+            map.isRotateEnabled = false; map.isPitchEnabled = false; map.isScrollEnabled = false; map.isZoomEnabled = false
+            map.accessibilityElementsHidden = true
+            let id = frames.begin(desired)
+            pendingView = map
+            // Do not stretch the current frame while its matching markers remain
+            // in old view coordinates. The pending frame uses the new size.
+            container.insertSubview(map, at: 0)
+            map.delegate = self
+            map.setVisibleMapRect(desired.rect, animated: false)
+            let deadline = DispatchWorkItem { [weak self, weak map] in
+                if let self, let map, self.frames.pending?.id == id { self.finish(map, frame: nil) }
+            }
+            timeout = deadline
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: deadline)
+        }
+
+        func mapViewDidFinishRenderingMap(_ map: MKMapView, fullyRendered: Bool) {
+            guard fullyRendered, map === pendingView, let request = frames.pending?.request,
+                  map.bounds.width > 1, map.bounds.height > 1 else { return }
+            let plot = MapPlot(vehicle: request.vehicle.map { map.convert($0.point.coordinate, toPointTo: map) },
+                               target: request.destination.map { map.convert($0.coordinate, toPointTo: map) })
+            finish(map, frame: MapFrame(viewport: request, plot: plot))
+        }
+
+        func mapViewDidFailLoadingMap(_ map: MKMapView, withError error: Error) {
+            finish(map, frame: nil)
+        }
+
+        private func finish(_ map: MKMapView, frame: MapFrame?) {
+            guard map === pendingView, let pending = frames.pending,
+                  frames.complete(pending.id, frame: frame) else { return }
+            timeout?.cancel(); timeout = nil
+            pendingView = nil
+            map.delegate = nil
+            if let frame {
+                frontView?.removeFromSuperview()
+                frontView = map
+                report?(frame)
+            } else {
+                map.removeFromSuperview()
+            }
+            requestNext(after: frame == nil ? 2 : 0.7)
+        }
+
+        func dispose() {
+            timeout?.cancel(); work?.cancel()
+            pendingView?.delegate = nil
+            pendingView?.removeFromSuperview(); frontView?.removeFromSuperview()
+            pendingView = nil; frontView = nil; report = nil; desired = nil; container = nil
+            frames.reset()
+        }
+    }
+}
+
+private extension OrbitViewport {
+    func needsRefresh(for other: Self) -> Bool {
+        if size != other.size || destination != other.destination { return true }
+        guard let a = vehicle, let b = other.vehicle else { return vehicle != other.vehicle }
+        if MKMapPoint(a.point.coordinate).distance(to: MKMapPoint(b.point.coordinate)) >= 12 { return true }
+        switch (a.heading, b.heading) {
+        case let (x?, y?):
+            let delta = abs(x - y).truncatingRemainder(dividingBy: 360)
+            return min(delta, 360-delta) >= 12
+        default: return a.heading != b.heading
         }
     }
 }
@@ -98,8 +182,7 @@ struct OrbitTripCard: View {
     let demo: Bool
     let unit: SpeedUnit
     let now: Date
-    @State private var rendered: OrbitViewport?
-    @State private var plot: MapPlot? = nil
+    @State private var frame: MapFrame?
     private var forceDemoFallback: Bool {
         #if targetEnvironment(simulator)
         demo && ProcessInfo.processInfo.arguments.contains("-OrbitOfflineDemo")
@@ -111,17 +194,12 @@ struct OrbitTripCard: View {
     var body: some View {
         GeometryReader { g in
             let viewport = OrbitViewport(vehicle: values.pin, destination: values.destinationPin, size: g.size)
-            let backdrop = OrbitBackdrop.select(ready: viewport != nil && rendered == viewport && !forceDemoFallback,
-                                               demo: demo, hasPin: viewport != nil)
+            let backdrop = OrbitBackdrop.select(ready: frame != nil && !forceDemoFallback,
+                                               demo: demo, hasPin: viewport != nil || frame != nil)
             ZStack {
-                if let viewport, !forceDemoFallback {
-                    OrbitNativeMap(viewport: viewport) { view, next in
-                        DispatchQueue.main.async {
-                            if plot != next { plot = next }
-                            let frame = next == nil ? nil : view
-                            if rendered != frame { rendered = frame }
-                        }
-                    }.saturation(0.32).colorMultiply(Color(red: 0.81, green: 1, blue: 0.80)).accessibilityHidden(true)
+                if !forceDemoFallback {
+                    OrbitNativeMap(viewport: viewport) { frame = $0 }
+                        .saturation(0.32).colorMultiply(Color(red: 0.81, green: 1, blue: 0.80)).accessibilityHidden(true)
                 }
                 if backdrop == .demoDrawing {
                     Image("ChengduDemo").resizable().accessibilityHidden(true)
@@ -134,7 +212,10 @@ struct OrbitTripCard: View {
                         .init(color: OrbitInk.card.opacity(0.32), location: 1)
                     ], startPoint: .leading, endPoint: .trailing)
                     .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.90), .init(color: backdrop == .mapKit ? .clear : .white, location: 1)], startPoint: .top, endPoint: .bottom)).allowsHitTesting(false)
-                    if let viewport { markers(viewport, plot: backdrop == .mapKit ? plot : nil) }
+                    if backdrop == .mapKit, let frame {
+                        markers(frame.viewport, plot: frame.plot,
+                                showDestination: frame.viewport.destination == values.destinationPin)
+                    } else if let viewport { markers(viewport, plot: nil, showDestination: true) }
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
@@ -198,8 +279,8 @@ struct OrbitTripCard: View {
         return formatter.string(from: date)
     }
 
-    @ViewBuilder private func markers(_ view: OrbitViewport, plot: MapPlot?) -> some View {
-        if let dest = view.destination, !view.combined {
+    @ViewBuilder private func markers(_ view: OrbitViewport, plot: MapPlot?, showDestination: Bool) -> some View {
+        if showDestination, let dest = view.destination, !view.combined {
             Canvas { ctx, _ in
                 var shape = Path()
                 shape.move(to: .init(x: 8, y: 20))
@@ -219,12 +300,12 @@ struct OrbitTripCard: View {
                     Image(systemName: "location.north.fill").font(.system(size: 13, weight: .bold))
                         .foregroundStyle(OrbitInk.mint).rotationEffect(.degrees(h))
                 } else { Circle().fill(OrbitInk.mint).frame(width: 7, height: 7) }
-                if view.combined {
+                if showDestination && view.combined {
                     Image(systemName: "mappin.circle.fill").font(.system(size: 12)).foregroundStyle(OrbitInk.paper)
                         .offset(x: 10, y: -9)
                 }
             }.frame(width: 23, height: 23).position(plot?.vehicle ?? view.offset(v.point))
-                .accessibilityLabel(view.combined ? "Vehicle is at the destination" : "Vehicle position")
+                .accessibilityLabel(showDestination && view.combined ? "Vehicle is at the destination" : "Vehicle position")
         }
     }
 }

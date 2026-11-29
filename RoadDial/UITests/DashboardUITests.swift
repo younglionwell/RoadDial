@@ -59,6 +59,7 @@ final class DashboardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["offline-map"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["成都东站"].exists)
         XCTAssertEqual(app.staticTexts["source"].label, "演示模式")
+        capture("04-RoadDial-Offline-Navigation")
         app.buttons["exit-demo"].tap()
         XCTAssertTrue(app.buttons["welcome-connect"].waitForExistence(timeout: 4))
         XCTAssertFalse(app.staticTexts["成都东站"].exists)

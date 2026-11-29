@@ -23,3 +23,20 @@ xcuserdata/
 .env.*
 config.local.json
 RenewalHelper/config.json
+
+# Private device and signing data, diagnostics, and local environment
+*.p8
+*.der
+*.xcarchive/
+*.dSYM/
+*.entitlements.local
+*.trace/
+*.ips
+*.logarchive/
+*.mobileconfig
+*.keychain
+*.keychain-db
+*.sqlite-wal
+*.sqlite-shm
+*.local.json
+!RenewalHelper/config.example.json

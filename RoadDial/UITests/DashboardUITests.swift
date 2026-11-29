@@ -38,7 +38,9 @@ final class DashboardUITests: XCTestCase {
         app.buttons["完成"].tap()
         XCTAssertTrue(app.staticTexts["成都东站"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["模拟车位与航向"].exists)
-        XCTAssertTrue(app.staticTexts["1:44 / 4:29"].exists)
+        let progress = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "播放进度")).firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["1:44 / 4:29"].exists)
         XCTAssertTrue(app.staticTexts["gear-D"].isSelected)
         XCTAssertEqual(speed.frame.midX, center, accuracy: 0.5)
         XCTAssertTrue(app.staticTexts["晴天"].exists)

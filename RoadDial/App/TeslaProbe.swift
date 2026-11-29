@@ -167,6 +167,27 @@ final class TeslaProbe: NSObject, ObservableObject, CBCentralManagerDelegate, CB
     private var reconnectHold = VehicleReconnectHold()
     private static let navigationLog = Logger(subsystem: "com.roaddial.dashboard", category: "Navigation")
     private var lastDestinationStatus: String?
+    private static let mediaLog = Logger(subsystem: "com.roaddial.dashboard", category: "Media")
+    private var lastMediaDetailStatus: String?
+    private var lastProgressAvailable: Bool?
+
+    private func recordMediaAvailability(_ event: MonitorEvent, at now: Date) {
+        guard event.kind == "media" || event.kind == "mediaDetail" else { return }
+        if event.kind == "mediaDetail" {
+            let elapsed = event.elapsedRaw != nil
+            let duration = event.durationRaw != nil
+            let status = event.readFailed == true ? "read failed" : "elapsed=\(elapsed) duration=\(duration)"
+            if lastMediaDetailStatus != status {
+                lastMediaDetailStatus = status
+                Self.mediaLog.notice("Media detail: \(status, privacy: .public)")
+            }
+        }
+        let available = readings.signals(at: now).orbit.music.time.fraction != nil
+        if lastProgressAvailable != available {
+            lastProgressAvailable = available
+            Self.mediaLog.notice("Media progress available: \(available, privacy: .public)")
+        }
+    }
     private func recordDestinationAvailability(_ event: MonitorEvent) {
         guard event.kind == "drive", let stamp = event.time, stamp > 0, stamp <= Date().timeIntervalSince1970 else { return }
         let reason: String
@@ -255,6 +276,8 @@ final class TeslaProbe: NSObject, ObservableObject, CBCentralManagerDelegate, CB
         if session != 0 { RDStop(session); session = 0 }
         if Self.active === self { Self.active = nil }
         readings = VehicleReadings(history: readings.lastPressures)
+        lastMediaDetailStatus = nil
+        lastProgressAvailable = nil
         verified = false
         key = nil
         vin = ""
@@ -427,6 +450,7 @@ final class TeslaProbe: NSObject, ObservableObject, CBCentralManagerDelegate, CB
             let now = Date()
             recordDestinationAvailability(event)
             readings.accept(event, at: now)
+            recordMediaAvailability(event, at: now)
             reconnectHold.received(event, at: now)
             if event.kind == "tires", let id = keyIdentifier, !readings.lastPressures.isEmpty {
                 do { try MonitorStorage.savePressures(readings.lastPressures, for: id, at: now) }

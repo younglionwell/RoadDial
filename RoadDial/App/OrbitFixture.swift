@@ -28,7 +28,8 @@ enum OrbitFixture {
         apply(MonitorEvent(kind: "closures", time: stamp, panels: panels, locked: navigating ? true : nil))
         apply(MonitorEvent(kind: "climate", time: stamp, heater: navigating ? nil : true))
         apply(MonitorEvent(kind: "media", time: stamp-2, title: "晴天", artist: "周杰伦", sourceID: 5))
-        apply(MonitorEvent(kind: "mediaDetail", time: stamp-1, elapsedRaw: navigating ? 104 : 84, durationRaw: 269, timeUnit: "seconds"))
+        apply(MonitorEvent(kind: "mediaDetail", time: stamp-1, elapsedRaw: navigating ? 104_000 : 84, durationRaw: navigating ? 269_000 : 269,
+                           timeUnit: navigating ? nil : "seconds"))
         apply(MonitorEvent(kind: "media", time: stamp, title: "晴天", artist: "周杰伦", sourceID: 5))
         return (readings.signals(at: now), readings.speedReading(at: now))
     }

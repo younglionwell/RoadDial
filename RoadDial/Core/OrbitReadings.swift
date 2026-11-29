@@ -24,11 +24,23 @@ struct Track: Equatable {
 }
 
 struct TrackTime: Equatable {
-    var elapsed: Int?
-    var duration: Int?
-    var fraction: Double? {
-        guard let elapsed, let duration, duration > 0, (0...duration).contains(elapsed) else { return nil }
-        return Double(elapsed) / Double(duration)
+    private(set) var elapsed: Int?
+    private(set) var duration: Int?
+    private(set) var fraction: Double?
+
+    init(elapsed: Int? = nil, duration: Int? = nil, unit: String? = nil) {
+        let length = duration.flatMap { $0 > 0 ? $0 : nil }
+        let position = elapsed.flatMap { value in
+            value >= 0 && (length.map { value <= $0 } ?? true) ? value : nil
+        }
+        if let position, let length {
+            // The two values come from the same detail packet, so their common unit cancels out.
+            fraction = Double(position) / Double(length)
+        }
+        if unit == "seconds" {
+            self.elapsed = position
+            self.duration = length
+        }
     }
 }
 
@@ -51,6 +63,10 @@ struct MediaReadings {
     private var confirmed = Measurement<TrackTime>()
     private var identitySince = Double.infinity
     private var detailSource: String?
+    // Live station sources in the pinned BLE SDK do not represent seekable tracks.
+    private static let liveRadioSources: Set<Int> = [
+        1, 2, 3, 10, 13, 14, 19, 24 // AM, FM, XM, DAB, USRadio, EURadio, SiriusXM, OnlineRadio
+    ]
 
     mutating func accept(_ e: MonitorEvent, at now: Date) {
         let maxAge: TimeInterval = 8
@@ -77,14 +93,12 @@ struct MediaReadings {
             detailSource = source
             if changed { identitySince = stamp; confirmed.value = nil }
             var timing: TrackTime?
-            if stamp > identitySince, meta.fresh(at: now, for: maxAge)?.title != nil,
-               meta.value?.source != nil, e.timeUnit == "seconds" {
-                var value = TrackTime(elapsed: e.elapsedRaw.flatMap { $0 >= 0 ? $0 : nil },
-                                      duration: e.durationRaw.flatMap { $0 > 0 ? $0 : nil })
-                if let pos = value.elapsed, let len = value.duration, pos > len { value.elapsed = nil }
-                timing = value
+            if stamp > identitySince, let track = meta.fresh(at: now, for: maxAge), track.title != nil,
+               let trackSource = track.source, trackSource > 0, !Self.liveRadioSources.contains(trackSource),
+               e.readFailed != true {
+                timing = TrackTime(elapsed: e.elapsedRaw, duration: e.durationRaw, unit: e.timeUnit)
             }
-            if timing == nil { confirmed.value = nil }
+            if timing?.fraction == nil { confirmed.value = nil }
             detail.update(timing, time: stamp, now: now)
         default: break
         }

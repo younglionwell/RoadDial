@@ -247,8 +247,8 @@ struct OrbitDial: View {
     }
 }
 
-private func timeLabel(_ seconds: Int?) -> String {
-    seconds.map { String(format: "%d:%02d", $0 / 60, $0 % 60) } ?? "—"
+private func timeLabel(_ seconds: Int) -> String {
+    String(format: "%lld:%02lld", Int64(seconds / 60), Int64(seconds % 60))
 }
 
 private struct MusicProgress: View {
@@ -261,6 +261,10 @@ private struct MusicProgress: View {
                 }
             }
         }.frame(height: 3)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Playback progress"))
+            .accessibilityValue(Text((time.fraction ?? 0).formatted(.percent.precision(.fractionLength(0)))))
+            .accessibilityIdentifier("music-progress")
     }
 }
 
@@ -274,8 +278,10 @@ struct OrbitMusicCard: View {
             }.padding(.horizontal, 15).frame(maxWidth: .infinity).offset(y: -28)
             if music.time.fraction != nil { VStack(spacing: 10) {
                 MusicProgress(time: music.time)
-                HStack { Text(verbatim: timeLabel(music.time.elapsed)); Spacer(); Text(verbatim: timeLabel(music.time.duration)) }
-                    .font(.system(size: 13, weight: .medium, design: .monospaced)).foregroundStyle(OrbitInk.sub)
+                if let elapsed = music.time.elapsed, let duration = music.time.duration {
+                    HStack { Text(verbatim: timeLabel(elapsed)); Spacer(); Text(verbatim: timeLabel(duration)) }
+                        .font(.system(size: 13, weight: .medium, design: .monospaced)).foregroundStyle(OrbitInk.sub)
+                }
             }.padding(.horizontal, 22).offset(y: 77) }
         }.lineLimit(1).frame(maxWidth: .infinity, maxHeight: .infinity).orbitCard()
     }
@@ -291,12 +297,16 @@ struct OrbitMusicStrip: View {
                     Text(verbatim: music.track.artist ?? String(localized: "Artist unavailable")).font(.system(size: 11, weight: .semibold)).foregroundStyle(OrbitInk.sub)
                 }.frame(width: g.size.width * 0.34, alignment: .leading)
                 if music.time.fraction != nil {
-                MusicProgress(time: music.time)
-                Text(verbatim: timeLabel(music.time.elapsed) + " / " + timeLabel(music.time.duration))
-                    .font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(OrbitInk.sub)
-                    .padding(.leading, 15)
+                    MusicProgress(time: music.time)
+                    if let elapsed = music.time.elapsed, let duration = music.time.duration {
+                        Text(verbatim: timeLabel(elapsed) + " / " + timeLabel(duration))
+                            .font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(OrbitInk.sub)
+                            .padding(.leading, 15)
+                    }
                 }
             }.lineLimit(1).padding(.horizontal, 17).frame(height: g.size.height)
-        }.orbitCard().accessibilityIdentifier("music-strip")
+        }.orbitCard()
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("music-strip")
     }
 }

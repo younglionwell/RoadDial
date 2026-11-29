@@ -8,7 +8,7 @@ import XCTest
 
 final class OrbitStateTests: XCTestCase {
     let now = Date(timeIntervalSince1970: 1000)
-    private func media(_ stamp: Double, _ title: String = "A", source: Int = 1) -> MonitorEvent {
+    private func media(_ stamp: Double, _ title: String = "A", source: Int = 12) -> MonitorEvent {
         MonitorEvent(kind: "media", time: stamp, title: title, artist: "Artist", sourceID: source)
     }
     private func detail(_ stamp: Double, elapsed: Int? = 10, duration: Int? = 40, unit: String? = "seconds",
@@ -61,13 +61,58 @@ final class OrbitStateTests: XCTestCase {
         var r = MediaReadings()
         func accept(_ e: MonitorEvent) { r.accept(e, at: now) }
         accept(media(992)); accept(detail(993)); accept(media(994))
-        accept(media(995, source: 2)); XCTAssertNil(r.music(at: now).time.duration)
-        accept(detail(996, unit: nil)); accept(media(997, source: 2))
+        accept(media(995, source: 21)); XCTAssertNil(r.music(at: now).time.duration)
+        accept(detail(996, unit: nil)); accept(media(997, source: 21))
+        XCTAssertNil(r.music(at: now).time.elapsed)
         XCTAssertNil(r.music(at: now).time.duration)
-        accept(detail(998, elapsed: nil, duration: 60)); accept(media(999, source: 2))
+        XCTAssertEqual(r.music(at: now).time.fraction, 0.25)
+        accept(detail(998, elapsed: nil, duration: 60)); accept(media(999, source: 21))
         XCTAssertEqual(r.music(at: now).time.duration, 60)
         XCTAssertNil(r.music(at: now).time.fraction)
         accept(detail(1000, source: "different")); XCTAssertNil(r.music(at: now).time.duration)
+    }
+
+    func testUnitlessProgressUsesOnlyOneValidPair() {
+        for (elapsed, duration, expected): (Int?, Int?, Double?) in [
+            (0, 40_000, 0), (10_000, 40_000, 0.25), (40_000, 40_000, 1),
+            (nil, 40, nil), (10, nil, nil), (-1, 40, nil), (41, 40, nil),
+            (0, 0, nil), (0, -1, nil)
+        ] {
+            var readings = MediaReadings()
+            readings.accept(media(995), at: now)
+            readings.accept(detail(996, elapsed: elapsed, duration: duration, unit: nil), at: now)
+            readings.accept(media(997), at: now)
+            let time = readings.music(at: now).time
+            XCTAssertEqual(time.fraction, expected)
+            XCTAssertNil(time.elapsed)
+            XCTAssertNil(time.duration)
+        }
+    }
+
+    func testTimingCannotCarryOverBetweenTracksOrPartialPackets() {
+        var readings = MediaReadings()
+        readings.accept(media(992), at: now)
+        readings.accept(detail(993, unit: nil), at: now)
+        readings.accept(media(994), at: now)
+        XCTAssertEqual(readings.music(at: now).time.fraction, 0.25)
+        readings.accept(detail(995, duration: nil, unit: nil), at: now)
+        XCTAssertNil(readings.music(at: now).time.fraction)
+        readings.accept(detail(996, elapsed: nil, unit: nil), at: now)
+        readings.accept(media(997), at: now)
+        XCTAssertNil(readings.music(at: now).time.fraction)
+        readings.accept(detail(998, unit: nil), at: now)
+        readings.accept(media(999, "B"), at: now)
+        readings.accept(media(1000, "B"), at: now)
+        XCTAssertNil(readings.music(at: now).time.fraction)
+    }
+
+    func testLiveRadioDoesNotUseTimingPlaceholders() {
+        var readings = MediaReadings()
+        readings.accept(media(997, "Station", source: 2), at: now)
+        readings.accept(detail(998, elapsed: 120_000, duration: 18_000_000, unit: nil), at: now)
+        readings.accept(media(999, "Station", source: 2), at: now)
+        XCTAssertEqual(readings.music(at: now).track.title, "Station")
+        XCTAssertNil(readings.music(at: now).time.fraction)
     }
 
     func testAbsentFieldsDisconnectAndSpeedIsolation() {

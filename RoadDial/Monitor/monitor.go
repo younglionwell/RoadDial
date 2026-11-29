@@ -254,6 +254,7 @@ func (l *link) read(parent context.Context, car *vehicle.Vehicle, category vehic
 	case vehicle.StateCategoryMediaDetail:
 		state := data.GetMediaDetailState()
 		event["kind"], event["time"] = "mediaDetail", stamp(state.GetTimestamp())
+		event["readFailed"] = err != nil
 		drivestate.AddDetail(event, state)
 	case vehicle.StateCategoryLocation:
 		state := data.GetLocationState()

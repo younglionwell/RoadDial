@@ -17,6 +17,20 @@
 
 ![RoadDial 行驶演示：右侧导航摘要、底部音乐进度](docs/screenshots/roaddial-navigation.png)
 
+## RenewalHelper：给开发版 RoadDial 续签
+
+![Mac 上的 RoadDial 续签助手：检查无线连接、立即续签和启停自动续签](docs/screenshots/renewal-helper.png)
+
+上图为续签助手界面，显示的是示例状态。
+
+RenewalHelper 是独立的 macOS 工具，给通过 Xcode 安装在 iPhone 上的开发版 RoadDial 续签。它让 Xcode 使用 Apple 新签发的描述文件，为**同一版本**重新签名，再通过局域网覆盖安装。不用每周插线，也不需要把 Apple 登录凭据交给工具。它不会绕过免费账号的 7 天期限，也不会把新功能自动部署到手机。
+
+- **手动续签**：先检查无线连接，再点「立即续签」。
+- **自动续签**：启用后，Mac 登录时立即检查，之后每小时检查；只在到期前 24 小时内尝试续签。Mac 要保持登录且能连到已配对的 iPhone；系统弹出私钥授权时需要手动允许。
+- **保留 Tesla 钥匙**：安装前核对应用标识和钥匙串访问组。不匹配就停止，不卸载 App，不读取或重建 Tesla 只读钥匙。
+
+见 [构建与配置说明](RenewalHelper/README.md)。
+
 ## 开始
 
 用 Xcode 打开 `RoadDial/RoadDial.xcodeproj`。真机安装前请阅读 [iOS 安装说明](RoadDial/INSTALL.zh-Hans.md) 及 [钥匙兼容检查](RoadDial/AGENTS.md)。如果只是先看仪表盘，选择模拟器和 App 内的「查看演示」。

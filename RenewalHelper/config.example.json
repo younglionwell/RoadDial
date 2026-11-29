@@ -1,0 +1,7 @@
+{
+  "project_directory": "/absolute/path/to/repository/RoadDial",
+  "baseline_signed_app": "/absolute/path/to/verified/installed-version/RoadDial.app",
+  "team_id": "XXXXXXXXXX",
+  "device_id": "YOUR-PAIRED-IPHONE-UDID",
+  "source_commit": "0000000000000000000000000000000000000000"
+}

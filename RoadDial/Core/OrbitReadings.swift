@@ -1,0 +1,193 @@
+import Foundation
+
+struct ReportedPoint: Decodable, Equatable {
+    let latitude: Double
+    let longitude: Double
+    let datum: String
+
+    var mapPoint: RoadPoint? {
+        let point = RoadPoint(latitude: latitude, longitude: longitude)
+        guard datum == "WGS", point.isValid, abs(latitude) <= 85.05112878, latitude != 0 || longitude != 0 else { return nil }
+        return point
+    }
+}
+
+struct VehiclePin: Equatable {
+    let point: RoadPoint
+    let heading: Double?
+}
+
+struct Track: Equatable {
+    var title: String?
+    var artist: String?
+    var source: Int?
+}
+
+struct TrackTime: Equatable {
+    var elapsed: Int?
+    var duration: Int?
+    var fraction: Double? {
+        guard let elapsed, let duration, duration > 0, (0...duration).contains(elapsed) else { return nil }
+        return Double(elapsed) / Double(duration)
+    }
+}
+
+struct OrbitMusic: Equatable {
+    var track = Track()
+    var time = TrackTime()
+}
+
+private func clean(_ value: String?) -> String? {
+    guard let s = value?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty,
+          s.count <= 256, s.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
+    return s
+}
+
+// A detail packet has no track ID. A newer equal identity must bracket a detail
+// sample before it can furnish progress. Delayed, missing or changed inputs invalidate it.
+struct MediaReadings {
+    private var meta = Measurement<Track>()
+    private var detail = Measurement<TrackTime>()
+    private var confirmed = Measurement<TrackTime>()
+    private var identitySince = Double.infinity
+    private var detailSource: String?
+
+    mutating func accept(_ e: MonitorEvent, at now: Date) {
+        let maxAge: TimeInterval = 8
+        let valid = e.time.flatMap { (0...maxAge).contains(now.timeIntervalSince1970 - $0) ? $0 : nil }
+        switch e.kind {
+        case "media":
+            guard let stamp = valid else { meta.value = nil; detail.value = nil; confirmed.value = nil; return }
+            if let prior = meta.time, stamp < prior { return }
+            let track = Track(title: clean(e.title), artist: clean(e.artist), source: e.sourceID)
+            if meta.fresh(at: now, for: maxAge) != track {
+                identitySince = stamp
+                detail.value = nil
+                confirmed.value = nil
+                detailSource = nil
+            } else if let time = detail.time, time > identitySince, time <= stamp {
+                confirmed.update(detail.fresh(at: now, for: maxAge), time: time, now: now)
+            }
+            meta.update(track, time: stamp, now: now)
+        case "mediaDetail":
+            guard let stamp = valid else { detail.value = nil; confirmed.value = nil; return }
+            if let prior = detail.time, stamp <= prior { return }
+            let source = clean(e.detailSource)
+            let changed = detailSource != nil && source != detailSource
+            detailSource = source
+            if changed { identitySince = stamp; confirmed.value = nil }
+            var timing: TrackTime?
+            if stamp > identitySince, meta.fresh(at: now, for: maxAge)?.title != nil,
+               meta.value?.source != nil, e.timeUnit == "seconds" {
+                var value = TrackTime(elapsed: e.elapsedRaw.flatMap { $0 >= 0 ? $0 : nil },
+                                      duration: e.durationRaw.flatMap { $0 > 0 ? $0 : nil })
+                if let pos = value.elapsed, let len = value.duration, pos > len { value.elapsed = nil }
+                timing = value
+            }
+            if timing == nil { confirmed.value = nil }
+            detail.update(timing, time: stamp, now: now)
+        default: break
+        }
+    }
+
+    func music(at now: Date) -> OrbitMusic {
+        guard let track = meta.fresh(at: now, for: 8) else { return OrbitMusic() }
+        return OrbitMusic(track: track, time: confirmed.fresh(at: now, for: 8) ?? TrackTime())
+    }
+}
+
+enum DriverSide: String, CaseIterable { case unknown, left, right }
+enum BodyPanel: String, CaseIterable {
+    case df, pf, dr, pr, front, rear
+
+    func name(for side: DriverSide) -> String {
+        switch self {
+        case .front: return "前备厢"
+        case .rear: return "后备厢"
+        case .df: return side == .unknown ? "主驾前门" : side == .left ? "左前门" : "右前门"
+        case .dr: return side == .unknown ? "主驾后门" : side == .left ? "左后门" : "右后门"
+        case .pf: return side == .unknown ? "副驾前门" : side == .left ? "右前门" : "左前门"
+        case .pr: return side == .unknown ? "副驾后门" : side == .left ? "右后门" : "左后门"
+        }
+    }
+}
+
+struct OrbitBody {
+    var panels: [String: Bool] = [:]
+    var locked: Bool?
+    var heater: Bool?
+    func status(_ panel: BodyPanel) -> Bool? { panels[panel.rawValue] }
+    var opened: [BodyPanel] { BodyPanel.allCases.filter { status($0) == true } }
+    var unknown: [BodyPanel] { BodyPanel.allCases.filter { status($0) == nil } }
+    func notice(_ side: DriverSide) -> String {
+        let items = opened.isEmpty ? unknown : opened
+        guard !items.isEmpty else { return "四门与前后备厢已关" }
+        let names = items.count > 2 ? "\(items.count) 处" : items.map { $0.name(for: side) }.joined(separator: "、")
+        return names + (opened.isEmpty ? "未知" : "未关")
+    }
+}
+
+struct OrbitValues {
+    var body = OrbitBody()
+    var odometerKm: Double?
+    var music = OrbitMusic()
+    var pin: VehiclePin?
+    var destinationPin: RoadPoint?
+    var navigationKnown = false
+}
+
+struct OrbitReadings {
+    private var closures = Measurement<OrbitBody>()
+    private var heater = Measurement<Bool>()
+    private var odo = Measurement<Double>()
+    private var position = Measurement<VehiclePin>()
+    private var fixTime: Double?
+    private var target = Measurement<RoadPoint>()
+    private var navigationKnown = Measurement<Bool>()
+    private var media = MediaReadings()
+
+    mutating func accept(_ e: MonitorEvent, at now: Date) {
+        switch e.kind {
+        case "closures":
+            closures.update(OrbitBody(panels: e.panels ?? [:], locked: e.locked), time: e.time, now: now)
+        case "climate":
+            heater.update(e.heater, time: e.time, now: now)
+        case "drive":
+            let km = e.odometerMiles100.flatMap { $0 >= 0 ? Double($0) * 0.01609344 : nil }
+            odo.update(km, time: e.time, now: now)
+            target.update(VehicleTrip(e) == nil ? nil : e.target?.mapPoint, time: e.time, now: now)
+            navigationKnown.update(VehicleTrip(e) != nil || e.destination == "", time: e.time, now: now)
+        case "location":
+            // Envelope ordering and fix age are independent. A delayed packet
+            // cannot overwrite a newer fix, and a fix cannot legitimize a future envelope.
+            guard let stamp = e.time, stamp.isFinite, stamp > 0 else { position.value = nil; return }
+            guard stamp <= now.timeIntervalSince1970, stamp >= (position.time ?? 0) else { return }
+            let measured = e.fixTime ?? stamp
+            let validFix = measured <= stamp && (0...8).contains(now.timeIntervalSince1970 - measured)
+            let pin = e.position?.mapPoint.map { VehiclePin(point: $0, heading: e.heading.flatMap { (0..<360).contains($0) ? $0 : nil }) }
+            position.update(validFix ? pin : nil, time: stamp, now: now)
+            fixTime = measured
+        case "media", "mediaDetail":
+            media.accept(e, at: now)
+        default: break
+        }
+    }
+
+    func values(at now: Date, trip: VehicleTrip?) -> OrbitValues {
+        var body = closures.fresh(at: now, for: 10) ?? OrbitBody()
+        body.heater = heater.fresh(at: now, for: 25)
+        let fixFresh = fixTime.map { (0...8).contains(now.timeIntervalSince1970 - $0) } ?? false
+        return OrbitValues(body: body, odometerKm: odo.fresh(at: now, for: 5), music: media.music(at: now),
+                           pin: trip == nil || !fixFresh ? nil : position.fresh(at: now, for: 8),
+                           destinationPin: trip == nil ? nil : target.fresh(at: now, for: 3),
+                           navigationKnown: navigationKnown.fresh(at: now, for: 3) == true)
+    }
+}
+
+enum OrbitBackdrop: Equatable {
+    case mapKit, demoDrawing, unavailable
+    static func select(ready: Bool, demo: Bool, hasPin: Bool) -> Self {
+        if ready && hasPin { return .mapKit }
+        return demo && hasPin ? .demoDrawing : .unavailable
+    }
+}

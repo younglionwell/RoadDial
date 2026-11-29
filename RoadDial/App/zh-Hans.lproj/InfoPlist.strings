@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "路仪";
+"NSLocationWhenInUseUsageDescription" = "使用路仪时，通过定位显示车速、位置并规划路线。";
+"NSBluetoothAlwaysUsageDescription" = "通过本地蓝牙，使用你已批准的只读钥匙读取指定车辆的数据。";

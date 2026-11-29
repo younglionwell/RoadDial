@@ -1,0 +1,516 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000014 /* App/DashboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* App/DashboardModel.swift */; };
+		000000000000000000000015 /* App/TeslaProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000002 /* App/TeslaProbe.swift */; };
+		000000000000000000000016 /* App/RoadDialApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* App/RoadDialApp.swift */; };
+		000000000000000000000017 /* App/DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* App/DashboardView.swift */; };
+		000000000000000000000018 /* App/DashboardSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* App/DashboardSettings.swift */; };
+		000000000000000000000019 /* Core/SpeedFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* Core/SpeedFeed.swift */; };
+		A00000000000000000000003 /* App/MonitorKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000002 /* App/MonitorKey.swift */; };
+		A00000000000000000000001 /* Core/VehicleReadings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000000 /* Core/VehicleReadings.swift */; };
+		00000000000000000000001B /* App/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000008 /* App/Assets.xcassets */; };
+		00000000000000000000001C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000B /* Localizable.strings */; };
+		00000000000000000000001D /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D /* InfoPlist.strings */; };
+		00000000000000000000001F /* Tests/SpeedFeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* Tests/SpeedFeedTests.swift */; };
+		000000000000000000000033 /* UITests/DashboardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000031 /* UITests/DashboardUITests.swift */; };
+		000000000000000000000041 /* Core/NavigationFix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000040 /* Core/NavigationFix.swift */; };
+		000000000000000000000043 /* App/RoutePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* App/RoutePlanner.swift */; };
+		B30000000000000000000043 /* App/RouteProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000042 /* App/RouteProgress.swift */; };
+		000000000000000000000045 /* App/RouteCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000044 /* App/RouteCard.swift */; };
+		000000000000000000000047 /* App/RoutePlanningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000046 /* App/RoutePlanningView.swift */; };
+		000000000000000000000051 /* App/SpeedCluster.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000050 /* App/SpeedCluster.swift */; };
+		000000000000000000000053 /* App/DemoRoadMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000052 /* App/DemoRoadMap.swift */; };
+		C10000000000000000000001 = {isa = PBXBuildFile; fileRef = C10000000000000000000000; };
+		C10000000000000000000011 = {isa = PBXBuildFile; fileRef = C10000000000000000000010; };
+		C10000000000000000000021 = {isa = PBXBuildFile; fileRef = C10000000000000000000020; };
+		C10000000000000000000031 = {isa = PBXBuildFile; fileRef = C10000000000000000000030; };
+		C10000000000000000000041 = {isa = PBXBuildFile; fileRef = C10000000000000000000040; };
+		C10000000000000000000051 = {isa = PBXBuildFile; fileRef = C10000000000000000000050; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		00000000000000000000002E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 00000000000000000000002C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 00000000000000000000002D;
+			remoteInfo = RoadDial;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000001 /* App/DashboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/DashboardModel.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000002 /* App/TeslaProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/TeslaProbe.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000003 /* App/RoadDialApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/RoadDialApp.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000004 /* App/DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/DashboardView.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000005 /* App/DashboardSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/DashboardSettings.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000006 /* Core/SpeedFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/SpeedFeed.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000002 /* App/MonitorKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/MonitorKey.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000000 /* Core/VehicleReadings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/VehicleReadings.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000007 /* Tests/SpeedFeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/SpeedFeedTests.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000008 /* App/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = App/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		000000000000000000000009 /* App/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = App/Info.plist; sourceTree = SOURCE_ROOT; };
+		00000000000000000000000A /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "App/zh-Hans.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
+		00000000000000000000000C /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "App/zh-Hans.lproj/InfoPlist.strings"; sourceTree = SOURCE_ROOT; };
+		00000000000000000000000E /* RoadDial.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RoadDial.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000000F /* RoadDialTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RoadDialTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000031 /* UITests/DashboardUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITests/DashboardUITests.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000032 /* RoadDialUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RoadDialUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000040 /* Core/NavigationFix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/NavigationFix.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000042 /* App/RoutePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/RoutePlanner.swift; sourceTree = SOURCE_ROOT; };
+		B30000000000000000000042 /* App/RouteProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/RouteProgress.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000044 /* App/RouteCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/RouteCard.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000046 /* App/RoutePlanningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/RoutePlanningView.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000050 /* App/SpeedCluster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/SpeedCluster.swift; sourceTree = SOURCE_ROOT; };
+		000000000000000000000052 /* App/DemoRoadMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/DemoRoadMap.swift; sourceTree = SOURCE_ROOT; };
+		C10000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/OrbitReadings.swift; sourceTree = SOURCE_ROOT; };
+		C10000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/QuietOrbit.swift; sourceTree = SOURCE_ROOT; };
+		C10000000000000000000020 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/OrbitVehicle.swift; sourceTree = SOURCE_ROOT; };
+		C10000000000000000000030 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/OrbitMap.swift; sourceTree = SOURCE_ROOT; };
+		C10000000000000000000040 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/OrbitFixture.swift; sourceTree = SOURCE_ROOT; };
+		C10000000000000000000050 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/OrbitStateTests.swift; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000021 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000022 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000010 /* RoadDial */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000000,
+				C10000000000000000000010,
+				C10000000000000000000020,
+				C10000000000000000000030,
+				C10000000000000000000040,
+				000000000000000000000040 /* Core/NavigationFix.swift */,
+				000000000000000000000042 /* App/RoutePlanner.swift */,
+				B30000000000000000000042 /* App/RouteProgress.swift */,
+				000000000000000000000044 /* App/RouteCard.swift */,
+				000000000000000000000050 /* App/SpeedCluster.swift */,
+				000000000000000000000052 /* App/DemoRoadMap.swift */,
+				000000000000000000000046 /* App/RoutePlanningView.swift */,
+				000000000000000000000001 /* App/DashboardModel.swift */,
+				000000000000000000000002 /* App/TeslaProbe.swift */,
+				000000000000000000000003 /* App/RoadDialApp.swift */,
+				000000000000000000000004 /* App/DashboardView.swift */,
+				000000000000000000000005 /* App/DashboardSettings.swift */,
+				000000000000000000000006 /* Core/SpeedFeed.swift */,
+				A00000000000000000000002 /* App/MonitorKey.swift */,
+				A00000000000000000000000 /* Core/VehicleReadings.swift */,
+				000000000000000000000008 /* App/Assets.xcassets */,
+				000000000000000000000009 /* App/Info.plist */,
+				00000000000000000000000B /* Localizable.strings */,
+				00000000000000000000000D /* InfoPlist.strings */,
+			);
+			name = RoadDial;
+			sourceTree = "<group>";
+		};
+		000000000000000000000011 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000050,
+				000000000000000000000007 /* Tests/SpeedFeedTests.swift */,
+				000000000000000000000031 /* UITests/DashboardUITests.swift */,
+			);
+			name = Tests;
+			sourceTree = "<group>";
+		};
+		000000000000000000000012 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000E /* RoadDial.app */,
+				00000000000000000000000F /* RoadDialTests.xctest */,
+				000000000000000000000032 /* RoadDialUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000013 /* RoadDial */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000010 /* RoadDial */,
+				000000000000000000000011 /* Tests */,
+				000000000000000000000012 /* Products */,
+			);
+			name = RoadDial;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		00000000000000000000002D /* RoadDial */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000028 /* Build configuration list for PBXNativeTarget "RoadDial" */;
+			buildPhases = (
+				A00000000000000000000005 /* Build local monitor */,
+				00000000000000000000001A /* Sources */,
+				000000000000000000000021 /* Frameworks */,
+				00000000000000000000001E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RoadDial;
+			productName = RoadDial;
+			productReference = 00000000000000000000000E /* RoadDial.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000030 /* RoadDialTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000002B /* Build configuration list for PBXNativeTarget "RoadDialTests" */;
+			buildPhases = (
+				000000000000000000000020 /* Sources */,
+				000000000000000000000022 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				00000000000000000000002F /* PBXTargetDependency */,
+			);
+			name = RoadDialTests;
+			productName = RoadDialTests;
+			productReference = 00000000000000000000000F /* RoadDialTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		000000000000000000000039 /* RoadDialUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000037 /* Build configuration list for PBXNativeTarget "RoadDialUITests" */;
+			buildPhases = (
+				000000000000000000000034 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000038 /* PBXTargetDependency */,
+			);
+			name = RoadDialUITests;
+			productName = RoadDialUITests;
+			productReference = 000000000000000000000032 /* RoadDialUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		00000000000000000000002C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 000000000000000000000025 /* Build configuration list for PBXProject "RoadDial" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 000000000000000000000013 /* RoadDial */;
+			productRefGroup = 000000000000000000000012 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				00000000000000000000002D /* RoadDial */,
+				000000000000000000000030 /* RoadDialTests */,
+				000000000000000000000039 /* RoadDialUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		00000000000000000000001E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000001B /* App/Assets.xcassets in Resources */,
+				00000000000000000000001C /* Localizable.strings in Resources */,
+				00000000000000000000001D /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+        A00000000000000000000005 /* Build local monitor */ = {
+            isa = PBXShellScriptBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            inputPaths = ("$(SRCROOT)/Monitor/build.sh", "$(SRCROOT)/Monitor/bridge.go", "$(SRCROOT)/Monitor/blewrite/gate.go", "$(SRCROOT)/Monitor/monitor.go", "$(SRCROOT)/Monitor/drivestate/trip.go", "$(SRCROOT)/Monitor/drivestate/orbit.go", "$(SRCROOT)/Monitor/go.mod", "$(SRCROOT)/Monitor/go.sum");
+            outputPaths = ("$(TARGET_TEMP_DIR)/libRoadMonitor.a");
+            name = "Build local monitor";
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "/bin/sh \"$SRCROOT/Monitor/build.sh\"";
+        };
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		00000000000000000000001A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000000000000000000001,
+				C10000000000000000000011,
+				C10000000000000000000021,
+				C10000000000000000000031,
+				C10000000000000000000041,
+				000000000000000000000041 /* Core/NavigationFix.swift in Sources */,
+				000000000000000000000043 /* App/RoutePlanner.swift in Sources */,
+				B30000000000000000000043 /* App/RouteProgress.swift in Sources */,
+				000000000000000000000045 /* App/RouteCard.swift in Sources */,
+				000000000000000000000051 /* App/SpeedCluster.swift in Sources */,
+				000000000000000000000053 /* App/DemoRoadMap.swift in Sources */,
+				000000000000000000000047 /* App/RoutePlanningView.swift in Sources */,
+				000000000000000000000014 /* App/DashboardModel.swift in Sources */,
+				000000000000000000000015 /* App/TeslaProbe.swift in Sources */,
+				000000000000000000000016 /* App/RoadDialApp.swift in Sources */,
+				000000000000000000000017 /* App/DashboardView.swift in Sources */,
+				000000000000000000000018 /* App/DashboardSettings.swift in Sources */,
+				000000000000000000000019 /* Core/SpeedFeed.swift in Sources */,
+				A00000000000000000000003 /* App/MonitorKey.swift in Sources */,
+				A00000000000000000000001 /* Core/VehicleReadings.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000020 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000000000000000000051,
+				00000000000000000000001F /* Tests/SpeedFeedTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000034 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000033 /* UITests/DashboardUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		00000000000000000000002F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 00000000000000000000002D /* RoadDial */;
+			targetProxy = 00000000000000000000002E /* PBXContainerItemProxy */;
+		};
+		000000000000000000000038 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 00000000000000000000002D /* RoadDial */;
+			targetProxy = 00000000000000000000002E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		00000000000000000000000B /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				00000000000000000000000A /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		00000000000000000000000D /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				00000000000000000000000C /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		000000000000000000000024 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		000000000000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = App/Info.plist;
+                SWIFT_OBJC_BRIDGING_HEADER = Monitor/Bridge.h;
+                OTHER_LDFLAGS = ("$(inherited)", "$(TARGET_TEMP_DIR)/libRoadMonitor.a", "-framework", "Security", "-framework", "CoreFoundation", "-lresolv");
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.roaddial.local.dashboard;
+                "PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]" = com.roaddial.local.quietorbit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+			};
+			name = Debug;
+		};
+		000000000000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = App/Info.plist;
+                SWIFT_OBJC_BRIDGING_HEADER = Monitor/Bridge.h;
+                OTHER_LDFLAGS = ("$(inherited)", "$(TARGET_TEMP_DIR)/libRoadMonitor.a", "-framework", "Security", "-framework", "CoreFoundation", "-lresolv");
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.roaddial.local.dashboard;
+                "PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]" = com.roaddial.local.quietorbit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTS_MACCATALYST = NO;
+			};
+			name = Release;
+		};
+		000000000000000000000029 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.roaddial.local.dashboard.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RoadDial.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RoadDial";
+			};
+			name = Debug;
+		};
+		00000000000000000000002A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.roaddial.local.dashboard.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RoadDial.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RoadDial";
+			};
+			name = Release;
+		};
+		000000000000000000000035 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roaddial.local.dashboard.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = RoadDial;
+			};
+			name = Debug;
+		};
+		000000000000000000000036 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.roaddial.local.dashboard.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = RoadDial;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000025 /* Build configuration list for PBXProject "RoadDial" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000023 /* Debug */,
+				000000000000000000000024 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000028 /* Build configuration list for PBXNativeTarget "RoadDial" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000026 /* Debug */,
+				000000000000000000000027 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000002B /* Build configuration list for PBXNativeTarget "RoadDialTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000029 /* Debug */,
+				00000000000000000000002A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000037 /* Build configuration list for PBXNativeTarget "RoadDialUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000035 /* Debug */,
+				000000000000000000000036 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 00000000000000000000002C /* Project object */;
+}

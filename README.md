@@ -18,6 +18,14 @@ RoadDial is a read-only Tesla dashboard for iPhone. It reads supported vehicle d
 
 RoadDial does not control the car, mirror Tesla navigation, or replace the vehicle's own instruments. Set it up while parked. For connection or display issues, see [Troubleshooting](docs/troubleshooting.md).
 
+## Roadmap (if I can find the time 😄)
+
+- **Release on the App Store:** Make RoadDial easier to install without building it yourself or renewing a development signature.
+- **Reconnect when you get in, see a trip recap when you arrive:** Reuse the existing Bluetooth pairing and, when the data is available, show distance and battery change in a recap stored on the phone.
+- **Follow the Tesla navigation:** Keep the destination, distance remaining, and ETA in sync with the car; consider drawing the route itself only if the car's selected route can be read and verified.
+
+RoadDial is free and open source. I'll consider making time for these updates if car owners try it, share feedback, or [buy me a coffee](DONATE.md). If it's just me for now, I'll happily keep using it myself. ☕
+
 ## License
 
 [Apache License 2.0](LICENSE) covers RoadDial's own source. See [third-party notices](THIRD_PARTY_NOTICES.md) for dependencies and map data. RoadDial is independent of Tesla and Apple.
